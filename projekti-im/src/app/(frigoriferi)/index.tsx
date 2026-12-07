@@ -16,6 +16,7 @@ import {
   kategoriteEPerberesve, kerkoPerberesit, normalizoEmrin, perberesiMeId,
   type KategoriaPerberesit,
 } from "@/data/perberesit";
+import { useNisKerkimin } from "@/gjendja/kerkimi-i-recetave";
 import { usePreferencat } from "@/gjendja/preferencat";
 import { useZgjedhja } from "@/gjendja/zgjedhja";
 import { hapesira, permasat, rrezet, useNgjyrat } from "@/tema/tema";
@@ -27,6 +28,7 @@ const filtrat = ["all", ...kategoriteEPerberesve] as const;
 export default function Frigoriferi() {
   const { gjuha, t } = usePreferencat();
   const { zgjedhur, teShtuar, nderroPerberesin, shtoPerberesin } = useZgjedhja();
+  const nisKerkimin = useNisKerkimin();
   const [kerkimi, setKerkimi] = useState("");
   const [kategoria, setKategoria] = useState<KategoriaPerberesit | "all">("all");
   // null kur formulari është i mbyllur. Vargu bosh është një formular i hapur.
@@ -278,7 +280,9 @@ export default function Frigoriferi() {
               </Teksti>
             </Animated.View>
           </View>
-          <Butoni titulli={t("fridge.show")} onPress={() => router.push("/lista")} iCaktivizuar={numri === 0} />
+          <Butoni titulli={t("fridge.show")}
+            onPress={() => router.push({ pathname: "/lista", params: { search: nisKerkimin("manual", zgjedhur) } })}
+            iCaktivizuar={numri === 0} />
         </View>
       </View>
     </View>

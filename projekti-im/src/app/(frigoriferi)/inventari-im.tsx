@@ -14,15 +14,15 @@ import {
 } from "@/data/inventari";
 import { perberesiMeId } from "@/data/perberesit";
 import { merrInventarin, ruajInventarin } from "@/data/ruajtjaEInventarit";
+import { useNisKerkimin } from "@/gjendja/kerkimi-i-recetave";
 import { usePreferencat } from "@/gjendja/preferencat";
-import { useZgjedhja } from "@/gjendja/zgjedhja";
 import { hapesira, permasat, rrezet, useNgjyrat } from "@/tema/tema";
 import { dridhjeSuksesi, dridhjeZgjedhjeje } from "@/veglat/dridhja";
 import { useLevizjeReduktuar } from "@/veglat/useLevizjeReduktuar";
 
 export default function InventariIm() {
   const { gjuha, t } = usePreferencat();
-  const { shtoZgjedhje } = useZgjedhja();
+  const nisKerkimin = useNisKerkimin();
   const router = useRouter();
   const n = useNgjyrat();
   const reduktuar = useLevizjeReduktuar();
@@ -112,8 +112,9 @@ export default function InventariIm() {
   }
 
   function kerkoReceta() {
-    shtoZgjedhje(perberesitPerReceta(ruajtur));
-    router.push("/lista");
+    if (ndryshuar || poRuhet.current || ruajtur.length === 0) return;
+    const ids = perberesitPerReceta(ruajtur).map(({ id }) => id);
+    router.push({ pathname: "/lista", params: { search: nisKerkimin("inventory", ids) } });
   }
 
   return (
@@ -225,7 +226,7 @@ export default function InventariIm() {
             <Butoni lloji={ndryshuar ? "primar" : "dytesor"} titulli={t(dukeRuajtur ? "inventory.saving" : "inventory.save")}
               onPress={ruaj} iCaktivizuar={!ndryshuar || dukeRuajtur} />
             <Butoni lloji={ndryshuar ? "dytesor" : "primar"} titulli={t("inventory.recipes")} onPress={kerkoReceta}
-              iCaktivizuar={ndryshuar || ruajtur.length === 0} />
+              iCaktivizuar={ndryshuar || dukeRuajtur || ruajtur.length === 0} />
           </View>
         </View>
       )}

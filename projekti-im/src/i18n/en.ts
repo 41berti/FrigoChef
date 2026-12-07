@@ -119,6 +119,11 @@ export default {
     other: "Other ingredients",
   },
   matches: {
+    expired: "Start a new recipe search from Fridge or My Inventory.",
+    withInventory: {
+      one: "With 1 saved grocery",
+      other: "With %{count} saved groceries",
+    },
     with: {
       one: "With your selected ingredient",
       other: "With your %{count} selected ingredients",

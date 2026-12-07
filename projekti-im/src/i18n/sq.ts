@@ -117,6 +117,11 @@ export default {
     other: "Përbërës të tjerë",
   },
   matches: {
+    expired: "Nis një kërkim të ri nga Frigoriferi ose Inventari im.",
+    withInventory: {
+      one: "Me 1 ushqim të ruajtur",
+      other: "Me %{count} ushqime të ruajtura",
+    },
     with: {
       one: "Me përbërësin tënd",
       other: "Me %{count} përbërësit e tu",

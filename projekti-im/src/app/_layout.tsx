@@ -88,8 +88,7 @@ function Navigimi() {
   return (
     // ThemeProvider ua jep ngjyrat tona header-ave dhe sfondit të çdo ekrani.
     <ThemeProvider value={tema}>
-      {/* ZgjedhjaProvider i rrethon të dy tab-et, që të gjitha ekranet ta shohin
-          të njëjtën zgjedhje të përbërësve. */}
+      {/* Zgjedhja manuale mbetet në memorie gjatë ndërrimit të tab-eve. */}
       <ZgjedhjaProvider>
         {/* Fallback-u web i vendos tab-et lart me position: fixed; lëmë vend
             që të mos mbulojnë titujt. Tab-et native mbeten poshtë si më parë. */}
