@@ -28,6 +28,8 @@ Edhe Alberti punon me degë dhe PR, dhe i bashkon vetë pa aprovim. Këtë e bë
 
 ## Rregullat
 
+- Write all new development-related GitHub content in professional US English. This includes issue titles and descriptions, acceptance criteria, branch names, commits, PRs, proposed squash-merge messages, technical documentation, and implementation reports.
+
 - Mos bëj kurrë push direkt te `main`, force-push, rishkrim të historisë apo merge të PR-ve.
 - Puno vetëm në degën e issue-s dhe vetëm me fajllat që lidhen me të. Nëse për punën s'ka issue, pyet.
 - Mos instalo paketa dhe mos ndrysho `package.json` pa e lejuar issue-ja.

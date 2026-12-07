@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
 import { celesiIPerberesit, normalizoEmrin, perberesiMeId } from "@/data/perberesit";
+import type { PerberesInventari } from "@/data/inventari";
 
 type PerberesManual = { id: string; emri: string };
 
@@ -15,6 +16,7 @@ type Zgjedhja = {
   nderroPerberesin: (perberesi: string) => void;
   // Shton një përbërës të ri te chip-at dhe e zgjedh menjëherë.
   shtoPerberesin: (perberesi: string) => void;
+  shtoZgjedhje: (perberesit: readonly PerberesInventari[]) => void;
 };
 
 const ZgjedhjaContext = createContext<Zgjedhja | null>(null);
@@ -28,19 +30,27 @@ export function ZgjedhjaProvider({ children }: { children: ReactNode }) {
     setZgjedhur((tani) => tani.includes(id) ? tani.filter((p) => p !== id) : [...tani, id]);
   }, []);
 
+  function shtoZgjedhje(perberesit: readonly PerberesInventari[]) {
+    setTeShtuar((tani) => {
+      const manualet = new Map(tani.map((p) => [p.id, p]));
+      for (const { id, emri } of perberesit) {
+        if (emri && !manualet.has(id)) manualet.set(id, { id, emri });
+      }
+      return [...manualet.values()];
+    });
+    setZgjedhur((tani) => [...new Set([...tani, ...perberesit.map((p) => p.id)])]);
+  }
+
   function shtoPerberesin(teksti: string) {
     const emri = teksti.trim();
     if (!normalizoEmrin(emri)) return;
 
     const id = celesiIPerberesit(emri);
-    if (!perberesiMeId(id)) {
-      setTeShtuar((tani) => tani.some((p) => p.id === id) ? tani : [...tani, { id, emri }]);
-    }
-    setZgjedhur((tani) => tani.includes(id) ? tani : [...tani, id]);
+    shtoZgjedhje([perberesiMeId(id) ? { id } : { id, emri }]);
   }
 
   return (
-    <ZgjedhjaContext.Provider value={{ zgjedhur, teShtuar, nderroPerberesin, shtoPerberesin }}>
+    <ZgjedhjaContext.Provider value={{ zgjedhur, teShtuar, nderroPerberesin, shtoPerberesin, shtoZgjedhje }}>
       {children}
     </ZgjedhjaContext.Provider>
   );

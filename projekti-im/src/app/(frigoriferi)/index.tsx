@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
   Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
@@ -85,6 +85,17 @@ export default function Frigoriferi() {
           <Teksti lloji="titullIMadh" accessibilityRole="header">{t("fridge.title")}</Teksti>
           <Teksti ngjyra="tekstiDytesor">{t("fridge.hint")}</Teksti>
         </View>
+
+        <Link href="/inventari-im" asChild>
+          <Pressable accessibilityRole="link" accessibilityLabel={t("inventory.title")}
+            style={({ pressed }) => [styles.lidhja, { backgroundColor: n.primareEZbehte }, pressed && styles.shtypur]}>
+            <Ikona emri="pantry" madhesia={24} ngjyra="primareTeksti" />
+            <Teksti lloji="trupiITheksuar" ngjyra="primareTeksti" style={styles.lidhjaTeksti}>
+              {t("inventory.title")}
+            </Teksti>
+            <Ikona emri="shigjeta" ngjyra="primareTeksti" />
+          </Pressable>
+        </Link>
 
         <View style={styles.kerkimi}>
           <Fusha
@@ -284,6 +295,11 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   koka: { gap: hapesira.xs },
+  lidhja: {
+    alignItems: "center", borderRadius: rrezet.madhe, flexDirection: "row", gap: hapesira.m,
+    padding: hapesira.l,
+  },
+  lidhjaTeksti: { flex: 1 },
   kerkimi: { position: "relative" },
   kerkimiInput: { paddingLeft: permasat.prekjaMinimale, paddingRight: permasat.prekjaMinimale },
   kerkimiIkona: { bottom: 0, justifyContent: "center", left: hapesira.l, position: "absolute", top: 0 },

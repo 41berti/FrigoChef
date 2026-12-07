@@ -37,6 +37,8 @@ Kur ndryshojnë varësitë, ekzekuto `npm ci` brenda `projekti-im/`.
 
 ## 3. Bëj commit dhe push
 
+Write all new development-related GitHub content in professional US English, including issue titles and descriptions, acceptance criteria, branch names, commit messages, PRs, recommended squash-merge messages, technical documentation, and implementation reports.
+
 Prek vetëm fajllat që lidhen me issue-n. Para commit-it kontrollo kodin dhe shih çka po shton:
 
 ```bash
@@ -51,12 +53,11 @@ Pastaj:
 
 ```bash
 git add <fajllat>
-git commit -m "Dokumento udhërrëfyesin e FrigoChef"
+git commit -m "docs: document the product roadmap"
 git push -u origin docs/29-product-roadmap
 ```
 
 - `-u` duhet vetëm herën e parë. Më pas mjafton `git push`.
-- Mesazhet e commit-eve shkruhen shqip: "Shto…", "Rregullo…", "Plotëso…".
 
 ## 4. Hap PR-në te `main`
 
@@ -76,7 +77,7 @@ Mos hap PR të re. Bëj commit-e të reja në të njëjtën degë:
 
 ```bash
 git add <fajllat>
-git commit -m "Rregullo mesazhin e gabimit"
+git commit -m "fix: clarify the error message"
 git push
 ```
 
