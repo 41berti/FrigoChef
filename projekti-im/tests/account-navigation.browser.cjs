@@ -15,7 +15,7 @@ const user = {
   user_metadata: {},
 };
 
-async function mockSupabase(page) {
+async function mockSupabase(page, additionalRecipes = []) {
   let confirmEmail = true;
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
   const claims = { sub: user.id, role: user.role, exp: Math.floor(Date.now() / 1000) + 3600 };
@@ -29,6 +29,7 @@ async function mockSupabase(page) {
   const recipe = {
     id: "1", titulli: "Test recipe", koha_minuta: 10, perberesit: ["Vezë", "Tahini"], hapat: ["Test step"],
   };
+  const recipes = [recipe, ...additionalRecipes];
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.origin === origin) return route.continue();
@@ -38,8 +39,10 @@ async function mockSupabase(page) {
       case "/auth/v1/token": return route.fulfill({ json: session });
       case "/auth/v1/logout": return route.fulfill({ json: {} });
       case "/auth/v1/user": return route.fulfill({ json: user });
-      case "/rest/v1/recetat":
-        return route.fulfill({ json: url.searchParams.has("id") ? recipe : [recipe] });
+      case "/rest/v1/recetat": {
+        const id = url.searchParams.get("id");
+        return route.fulfill({ json: id ? recipes.find(row => `eq.${row.id}` === id) : recipes });
+      }
       default: throw new Error("Unexpected test endpoint " + url.pathname);
     }
   });
@@ -193,7 +196,7 @@ test("one header Back from Account reaches Recipes", async t => {
       assert.equal(await tahini.count(), 1);
       await findRecipes.click();
       await fridge.getByRole("link", { name: /Test recipe/ }).click();
-      await fridge.waitForURL("**/artikull/1");
+      await fridge.waitForURL(url => url.pathname === "/artikull/1");
       await fridge.getByText("Test step", { exact: true }).waitFor();
       await fridge.getByText("Tahini", { exact: true }).filter({ visible: true }).waitFor();
     } finally {
@@ -262,6 +265,236 @@ test("one header Back from Account reaches Recipes", async t => {
     }
   });
 
+  await t.test("smart inventory persists locations and custom groceries without filling the Visual Fridge", async () => {
+    const inventory = await browser.newPage({ locale: "en-US", viewport: { width: 390, height: 844 } });
+    const action = name => inventory.getByRole("button", { name, exact: typeof name === "string" });
+    const location = name => action(new RegExp("^" + name + ","));
+    try {
+      await mockSupabase(inventory);
+      await inventory.goto(origin, { waitUntil: "domcontentloaded", timeout: 90000 });
+      await inventory.getByRole("link", { name: "My Inventory", exact: true }).click();
+      await inventory.getByText("Nothing stored here yet.", { exact: true }).waitFor();
+      await action("Add groceries").click();
+      await inventory.getByRole("textbox", { name: "Search ingredients" }).fill("veze");
+      const eggs = inventory.getByRole("checkbox", { name: "eggs", exact: true });
+      await eggs.click();
+      assert.equal(await eggs.getAttribute("aria-checked"), "true");
+      await location("Freezer").click();
+      await eggs.click();
+      await action("Add manually").click();
+      const manual = inventory.getByRole("textbox", { name: "Ingredient name" });
+      await manual.fill("Tahini");
+      await action("Add ingredient").click();
+      await action("Add manually").click();
+      await manual.fill("TAHINI");
+      await inventory.getByText("Already in this location.").waitFor();
+      assert.equal(await action("Add ingredient").isDisabled(), true);
+      await action("Cancel").click();
+      await action("Done adding").click();
+      await action("Move eggs").click();
+      await action("Move to Pantry").click();
+      await location("Pantry").click();
+      await action("Move eggs").click();
+      await action("Move to Refrigerator").click();
+      await inventory.getByText("2 items in inventory", { exact: true }).waitFor();
+      await action("Save changes").click();
+      await inventory.getByText("Inventory saved.", { exact: true }).waitFor();
+      await inventory.reload({ waitUntil: "domcontentloaded" });
+      await action("Remove eggs").waitFor();
+      await location("Freezer").click();
+      await action("Remove Tahini").click();
+      await inventory.getByText("1 item in inventory", { exact: true }).waitFor();
+      await action("Add groceries").click();
+      await action("Add manually").click();
+      await manual.fill("Tahini");
+      await action("Add ingredient").click();
+      await action("Done adding").click();
+      await action("Save changes").click();
+      await inventory.getByText("Inventory saved.", { exact: true }).waitFor();
+      await action("Find recipes with saved groceries").click();
+      await inventory.getByRole("link", { name: /Test recipe/ }).waitFor();
+      const back = () => inventory.locator('[aria-label*="back" i]').filter({ visible: true }).first().click();
+      await back();
+      await inventory.waitForURL("**/inventari-im");
+      await back();
+      await inventory.waitForURL(origin + "/");
+      await inventory.getByText("Select at least one ingredient.", { exact: true }).waitFor({ timeout: 5000 });
+      await inventory.getByRole("link", { name: "My Inventory", exact: true }).click();
+      await inventory.getByText("2 items in inventory", { exact: true }).waitFor();
+
+      await inventory.goto(origin + "/cilesimet", { waitUntil: "domcontentloaded" });
+      await inventory.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+      await inventory.getByRole("radio", { name: "Dark", exact: true }).click();
+      await inventory.getByRole("radio", { name: "Shqip", exact: true }).click();
+      await inventory.goto(origin, { waitUntil: "domcontentloaded" });
+      await inventory.getByRole("link", { name: "Inventari im", exact: true }).click();
+      await action("Hiq vezë").waitFor();
+      await inventory.waitForFunction(() => document.documentElement.style.colorScheme === "dark");
+      const clear = action("Pastro inventarin");
+      inventory.once("dialog", dialog => dialog.dismiss());
+      await clear.click();
+      await action("Hiq vezë").waitFor();
+      inventory.once("dialog", dialog => dialog.accept());
+      await clear.click();
+      await inventory.getByText("0 artikuj në inventar", { exact: true }).waitFor();
+      await action("Ruaj ndryshimet").click();
+      await inventory.getByText("Inventari u ruajt.", { exact: true }).waitFor();
+      await inventory.reload({ waitUntil: "domcontentloaded" });
+      await inventory.getByText("0 artikuj në inventar", { exact: true }).waitFor();
+    } finally {
+      await inventory.close();
+    }
+  });
+
+  await t.test("inventory omelette search drops to 5 of 6 only after the last saved eggs are removed", async scenario => {
+    const inventory = await browser.newPage({ locale: "en-US", viewport: { width: 390, height: 844 } });
+    scenario.after(() => inventory.close());
+    inventory.setDefaultTimeout(12000);
+    await mockSupabase(inventory, [{
+      id: "2", titulli: "Omëletë me djathë", koha_minuta: 12,
+      perberesit: ["Vezë", "Djathë i bardhë", "Qumësht", "Gjalpë", "Piper i zi", "Qepë"], hapat: [],
+    }]);
+    const action = name => inventory.getByRole("button", { name, exact: typeof name === "string" });
+    const text = value => inventory.getByText(value, { exact: true });
+    const recipe = score => inventory.getByRole("link", { name: new RegExp(`^Omëletë me djathë, .*you have ${score} of 6`) });
+    const search = action("Find recipes with saved groceries");
+    async function backTo(path) {
+      await inventory.locator('[aria-label$=", back" i]').filter({ visible: true }).first().click();
+      await inventory.waitForURL(url => url.pathname === path);
+    }
+    const openInventory = () => inventory.getByRole("link", { name: "My Inventory", exact: true }).click();
+    const save = async () => {
+      await action("Save changes").click();
+      await text("Inventory saved.").waitFor();
+    };
+    async function choose(name) {
+      await inventory.getByRole("textbox", { name: "Search ingredients" }).fill(name);
+      await inventory.getByRole("checkbox", { name, exact: true }).click();
+    }
+
+    await inventory.goto(origin, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await choose("tomatoes"); // A preexisting manual choice must survive inventory searches.
+    await openInventory();
+    await action("Add groceries").click();
+    for (const name of ["eggs", "white cheese", "milk", "butter", "black pepper", "onions"]) await choose(name);
+    await action(/^Freezer,/).click();
+    await choose("eggs");
+    await action("Add manually").click();
+    await inventory.getByRole("textbox", { name: "Ingredient name" }).fill("Tahini");
+    await action("Add ingredient").click();
+    await action("Done adding").click();
+    await save();
+
+    await search.click();
+    await recipe(6).click();
+    await inventory.getByLabel("Vezë, available", { exact: true }).waitFor();
+    await backTo("/lista");
+    await recipe(6).waitFor();
+    await backTo("/inventari-im");
+    await action("Remove eggs").click(); // One copy remains in the refrigerator.
+    await save();
+    await search.click();
+    await recipe(6).waitFor();
+    await backTo("/inventari-im");
+
+    await action(/^Refrigerator,/).click();
+    await action("Remove eggs").click();
+    assert.equal(await search.isDisabled(), true, "a dirty draft cannot start a search");
+    await inventory.evaluate(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === "frigochef.inventory.v1") {
+          Storage.prototype.setItem = setItem;
+          throw new Error("Synthetic inventory write failure");
+        }
+        return setItem.call(this, key, value);
+      };
+    });
+    await action("Save changes").click();
+    await text("Your changes could not be saved. Try again.").waitFor();
+    assert.equal(await search.isDisabled(), true, "a failed save cannot start a search");
+    const stored = () => inventory.evaluate(() => JSON.parse(localStorage.getItem("frigochef.inventory.v1")).entries);
+    assert.equal((await stored()).filter(row => row.id === "egg").length, 1);
+    await save();
+    await search.click();
+    await recipe(5).click({ timeout: 5000 });
+    await inventory.getByLabel("Vezë, missing", { exact: true }).waitFor();
+    await backTo("/lista");
+    await recipe(5).waitFor();
+    await inventory.getByRole("link", { name: /Test recipe, .*you have 1 of 2.*Missing: Vezë/ }).click();
+    await inventory.getByLabel("Tahini, available", { exact: true }).waitFor();
+    await backTo("/lista");
+    await backTo("/inventari-im");
+    await search.click();
+    await recipe(5).waitFor();
+    await backTo("/inventari-im");
+    await backTo("/");
+
+    await text("1 ingredient selected").waitFor();
+    assert.equal(await inventory.getByRole("checkbox", { name: "tomatoes", exact: true }).getAttribute("aria-checked"), "true");
+    const savedGroceries = await stored();
+    await choose("eggs");
+    await action(/See recipes/).click();
+    await recipe(1).click();
+    await inventory.getByLabel("Vezë, available", { exact: true }).waitFor();
+    await backTo("/lista");
+    await backTo("/");
+    assert.deepEqual(await stored(), savedGroceries);
+
+    await openInventory();
+    await search.click();
+    await recipe(5).click();
+    await inventory.getByLabel("Vezë, missing", { exact: true }).waitFor();
+    const detailParams = new URL(inventory.url()).searchParams;
+    assert.deepEqual([...detailParams.keys()], ["search"]);
+    assert.doesNotMatch(detailParams.get("search"), /Tahini|custom:/i);
+    await backTo("/lista");
+    await backTo("/inventari-im");
+    inventory.once("dialog", dialog => dialog.accept());
+    await action("Clear inventory").click();
+    await save();
+    assert.equal(await search.isDisabled(), true, "an empty saved inventory cannot reuse the last search");
+    await backTo("/");
+    await text("2 ingredients selected").waitFor();
+    // Ordinary browsing stays neutral even after both types of search.
+    await inventory.getByRole("tab", { name: "Recipes", exact: true }).click();
+    await inventory.getByRole("link", { name: /^Omëletë me djathë,/ }).click();
+    await inventory.getByLabel("Vezë", { exact: true }).waitFor();
+    assert.equal(await inventory.getByLabel("Vezë, available", { exact: true }).count(), 0);
+  });
+
+  await t.test("active search stays intact through Settings and expired URLs do not restore ingredients", async scenario => {
+    const inventory = await browser.newPage({ locale: "en-US", viewport: { width: 390, height: 844 } });
+    scenario.after(() => inventory.close());
+    inventory.setDefaultTimeout(12000);
+    await mockSupabase(inventory);
+    await inventory.addInitScript(() => {
+      localStorage.setItem("frigochef.inventory.v1", JSON.stringify({
+        version: 1, entries: [{ id: "egg", vendi: "refrigerator" }],
+      }));
+    });
+    const button = name => inventory.getByRole("button", { name, exact: true }).filter({ visible: true });
+    await inventory.goto(origin, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await inventory.getByRole("link", { name: "My Inventory", exact: true }).click();
+    await button("Find recipes with saved groceries").click();
+    await inventory.getByRole("link", { name: /Test recipe, .*you have 1 of 2/ }).waitFor();
+    const resultsUrl = inventory.url();
+    await inventory.getByRole("tab", { name: "Recipes", exact: true }).click();
+    await button("Account").click();
+    await button("Settings").click();
+    await inventory.getByRole("radio", { name: "Dark", exact: true }).click();
+    await inventory.getByRole("radio", { name: "Shqip", exact: true }).click();
+    await inventory.getByRole("tab", { name: "Frigoriferi", exact: true }).click();
+    await inventory.getByText(/^Me 1 ushqim të ruajtur/).waitFor();
+    await inventory.waitForFunction(() => document.documentElement.style.colorScheme === "dark");
+    await inventory.getByRole("link", { name: /Test recipe, .*ke 1 nga 2/ }).click();
+    await inventory.getByLabel("Tahini, mungon", { exact: true }).waitFor();
+
+    await inventory.goto(resultsUrl, { waitUntil: "domcontentloaded" });
+    await inventory.getByText("Nis një kërkim të ri nga Frigoriferi ose Inventari im.", { exact: true }).waitFor();
+    assert.equal(await inventory.getByRole("link", { name: /Test recipe/ }).count(), 0);
+  });
+
   await t.test("login from the refrigerator", async () => {
     await open("/");
     await openAccount();
@@ -274,6 +507,10 @@ test("one header Back from Account reaches Recipes", async t => {
     await page.getByRole("checkbox", { name: "vezë", exact: true }).click();
     await page.getByRole("button", { name: /Shiko recetat/ }).click();
     await page.getByRole("link", { name: /Test recipe/ }).waitFor();
+    await headerBack();
+    await at("/");
+    await page.getByRole("link", { name: "Inventari im", exact: true }).click();
+    await page.getByText("Ende nuk ka ushqime këtu.", { exact: true }).waitFor();
     await headerBack();
     await at("/");
     await page.getByRole("tab", { name: "Recetat", exact: true }).click();

@@ -15,6 +15,9 @@ const ikonat = {
   shto: { ios: "plus", android: "add", web: "add" },
   kuzhina: { ios: "frying.pan", android: "skillet", web: "skillet" },
   shigjeta: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
+  refrigerator: { ios: "refrigerator", android: "kitchen", web: "kitchen" },
+  freezer: { ios: "snowflake", android: "ac_unit", web: "ac_unit" },
+  pantry: { ios: "cabinet", android: "inventory_2", web: "inventory_2" },
 } as const;
 
 type IkonaProps = {

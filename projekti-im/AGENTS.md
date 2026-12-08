@@ -1,5 +1,7 @@
 ## Projekti
 
+Write new issues, acceptance criteria, branches, commit and squash-merge messages, PRs, technical documentation, and implementation reports in professional US English. Keep existing source identifiers where appropriate and continue to localize the app in Shqip and English.
+
 Para planifikimit ose implementimit të një veçorie lexo [Udhërrëfyesin e produktit](../docs/ROADMAP.md). Puno sipas miratimit të Albertit dhe përditëso statusin e fazës pas përfundimit.
 
 FrigoChef i tregon studentit, brenda një minute, çka mund të gatuajë tani me përbërësit që ka në frigorifer. Është për studentin që jeton vetëm dhe gatuan vetë. Në MVP përbërësit zgjidhen me prekje; fotoja me AI vjen më vonë.
@@ -12,6 +14,7 @@ Problemi, nga 3 bisedat te `BISEDAT.md`: studenti ka ushqim në frigorifer, por 
 
 - **Tab-i "Frigoriferi"** (`src/app/(frigoriferi)/`), rrjedha kryesore e `HARTA.md`:
   - `index.tsx` · Ballina "Çka ke në frigorifer?": katalogu vizual, kërkimi, shtesat manuale, numëruesi dhe butoni "Shiko recetat".
+  - `inventari-im.tsx` · Device-local refrigerator, freezer, and pantry inventory. [Inventory contract](../docs/SMART-INVENTORY.md)
   - `lista.tsx` · "Recetat për ty" (`/lista`): recetat nga Supabase, të renditura sipas përputhjes me përbërësit e zgjedhur.
 - **Tab-i "Recetat"** (`src/app/(recetat)/`):
   - `recetat.tsx` · të gjitha recetat (`/recetat`).

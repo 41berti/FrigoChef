@@ -1,20 +1,19 @@
 ## Issue
 Closes #
 
-## Çka ndryshova
-<!-- Shkurt: çka u shtua apo u ndryshua. -->
+## Changes
+<!-- Summarize what changed and why. -->
 
-## Si ta testosh në telefon (Expo Go)
-<!-- Hapat pas `cd projekti-im` dhe `npx expo start`. Nëse aplikacioni nuk ndryshoi, shkruaje këtë. -->
-1. 
+## Verification
+<!-- List automated checks and steps for testing in Expo Go. Identify device checks that remain open. -->
 
-## Shpjegimi teknik
-<!-- Përshkruaj rrjedhën, vendimet dhe verifikimin. Për dokumentacion, përfshi burimet e kontrolluara. -->
+## Technical overview
+<!-- Explain the execution flow, key decisions, and relevant source files. -->
 
 ## Checklist
-- [ ] Dega u krijua nga `main`
-- [ ] PR-ja shkon te `main`
-- [ ] Vetëm fajlla që lidhen me issue-n
-- [ ] `npx tsc --noEmit` kalon (brenda `projekti-im/`)
-- [ ] Pa `.env` dhe pa çelësa sekretë
-- [ ] `package.json` ndryshoi vetëm nëse issue-ja e lejon
+- [ ] The branch starts from `main`.
+- [ ] This PR targets `main` and links its issue.
+- [ ] Changed files match the issue scope.
+- [ ] Expo lint and TypeScript pass in `projekti-im/`.
+- [ ] The diff contains no `.env` files or credentials.
+- [ ] Dependency changes have issue approval.

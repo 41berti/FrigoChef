@@ -22,20 +22,20 @@ import VendiIFotos from "@/components/VendiIFotos";
 import { ndajPerberesit } from "@/data/perputhja";
 import { fshiReceten, merrReceten, mundTeFshihet, type Receta } from "@/data/recetat";
 import { useAutentikimi } from "@/gjendja/autentikimi";
-import { useZgjedhja } from "@/gjendja/zgjedhja";
+import { useKerkimin } from "@/gjendja/kerkimi-i-recetave";
 import { hapesira, permasat, useNgjyrat } from "@/tema/tema";
 
 // Detajet e recetës. Dosja (frigoriferi,recetat) e vendos këtë ekran në të dy tab-et,
 // prandaj hapet si nga lista me përputhje, ashtu edhe nga lista e të gjitha recetave.
 export default function Detajet() {
   const { t } = usePreferencat();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, search } = useLocalSearchParams<{ id: string; search?: string | string[] }>();
+  const kerkimi = useKerkimin(search);
   const [receta, setReceta] = useState<Receta | null>(null);
   const [dukeNgarkuar, setDukeNgarkuar] = useState(true);
   const [gabimi, setGabimi] = useState(false);
   const [dukeFshire, setDukeFshire] = useState(false);
   const [gabimiIFshirjes, setGabimiIFshirjes] = useState<Celesi | null>(null);
-  const { zgjedhur } = useZgjedhja();
   const { sesioni } = useAutentikimi();
   const ngjyrat = useNgjyrat();
   const router = useRouter();
@@ -140,9 +140,9 @@ export default function Detajet() {
     );
   }
 
-  // Pa zgjedhje te Ballina, përbërësit dalin neutralë, pa shenjat "ke" dhe "mungon".
-  const kaZgjedhje = zgjedhur.length > 0;
-  const { ke, mungojne } = ndajPerberesit(receta.perberesit, zgjedhur);
+  // Jashtë një kërkimi, përbërësit dalin neutralë.
+  const kaZgjedhje = kerkimi !== null;
+  const { ke, mungojne } = ndajPerberesit(receta.perberesit, kerkimi?.perberesit ?? []);
   // Në ekrane të gjera përbërësit dalin në dy kolona, në telefon në një.
   const gjeresiaERreshtit = width >= 600 ? "50%" : "100%";
 

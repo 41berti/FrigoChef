@@ -1,5 +1,5 @@
 import { usePreferencat } from "@/gjendja/preferencat";
-import { Link, useFocusEffect, useRouter } from "expo-router";
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 
@@ -8,13 +8,14 @@ import KartelaRecete from "@/components/KartelaRecete";
 import Teksti from "@/components/Teksti";
 import { gjejPerputhjet, tekstiIMungeses } from "@/data/perputhja";
 import { merrRecetat, type Receta } from "@/data/recetat";
-import { useZgjedhja } from "@/gjendja/zgjedhja";
+import { useKerkimin } from "@/gjendja/kerkimi-i-recetave";
 import { hapesira, permasat, useNgjyrat } from "@/tema/tema";
 
-// "Recetat për ty": recetat nga Supabase që përputhen me përbërësit e zgjedhur te Ballina.
+// "Recetat për ty": përputhjet për kërkimin e hapur nga Frigoriferi ose Inventari.
 export default function Lista() {
   const { t } = usePreferencat();
-  const { zgjedhur } = useZgjedhja();
+  const { search } = useLocalSearchParams();
+  const kerkimi = useKerkimin(search);
   const [recetat, setRecetat] = useState<Receta[]>([]);
   const [dukeNgarkuar, setDukeNgarkuar] = useState(true);
   const [gabimi, setGabimi] = useState(false);
@@ -23,6 +24,7 @@ export default function Lista() {
 
   // Njësoj si te tab-i "Recetat": gjendja ndryshon vetëm pasi të vijë përgjigjja.
   const ngarkoRecetat = useCallback(() => {
+    if (!kerkimi) return;
     merrRecetat().then(({ data, error }) => {
       if (error) {
         setGabimi(true);
@@ -32,12 +34,21 @@ export default function Lista() {
       }
       setDukeNgarkuar(false);
     });
-  }, []);
+  }, [kerkimi]);
 
   useFocusEffect(ngarkoRecetat);
 
-  // Përputhja llogaritet në telefon, sa herë që ndryshojnë recetat ose zgjedhja.
-  const perputhjet = gjejPerputhjet(recetat, zgjedhur);
+  if (!kerkimi) {
+    return (
+      <View style={[styles.permbajtja, styles.gjendja]}>
+        <Teksti ngjyra="tekstiDytesor" style={styles.neMes}>{t("matches.expired")}</Teksti>
+        <Butoni lloji="dytesor" titulli={t("nav.fridge")} onPress={() => router.navigate("/")} />
+      </View>
+    );
+  }
+
+  const ngaInventari = kerkimi.burimi === "inventory";
+  const perputhjet = gjejPerputhjet(recetat, kerkimi.perberesit);
 
   return (
     <FlatList
@@ -48,16 +59,16 @@ export default function Lista() {
       ListHeaderComponent={
         <View style={styles.koka}>
           <Teksti ngjyra="tekstiDytesor">
-            {t("matches.with", { count: zgjedhur.length })}
+            {t(ngaInventari ? "matches.withInventory" : "matches.with", { count: kerkimi.perberesit.length })}
             {" · "}
-            {/* Teksti brenda tekstit sillet si lidhje: prekja kthen te Ballina. */}
+            {/* Prekja kthen te ekrani ku nisi kërkimi. */}
             <Teksti
               lloji="trupiITheksuar"
               ngjyra="primareTeksti"
               accessibilityRole="link"
               onPress={() => router.back()}
             >
-              {t("matches.change")}
+              {t(ngaInventari ? "inventory.title" : "matches.change")}
             </Teksti>
           </Teksti>
           <Teksti lloji="dytesor" ngjyra="tekstiDytesor">
@@ -78,13 +89,13 @@ export default function Lista() {
             <Teksti ngjyra="tekstiDytesor" style={styles.neMes}>
               {t("matches.empty")}
             </Teksti>
-            <Butoni lloji="dytesor" titulli={t("matches.edit")} onPress={() => router.back()} />
+            <Butoni lloji="dytesor" titulli={t(ngaInventari ? "inventory.title" : "matches.edit")} onPress={() => router.back()} />
           </View>
         ) : undefined
       }
       renderItem={({ item, index }) => (
         // Lidhja s'e ka emrin e tab-it, prandaj detajet hapen brenda tab-it ku jemi.
-        <Link href={`/artikull/${item.receta.id}`} asChild>
+        <Link href={{ pathname: "/artikull/[id]", params: { id: item.receta.id, search: kerkimi.id } }} asChild>
           <Pressable
             accessibilityRole="button"
             // Lexuesi i ekranit e lexon gjithë kartelën si një fjali.

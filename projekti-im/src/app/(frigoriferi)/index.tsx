@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
   Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
@@ -16,6 +16,7 @@ import {
   kategoriteEPerberesve, kerkoPerberesit, normalizoEmrin, perberesiMeId,
   type KategoriaPerberesit,
 } from "@/data/perberesit";
+import { useNisKerkimin } from "@/gjendja/kerkimi-i-recetave";
 import { usePreferencat } from "@/gjendja/preferencat";
 import { useZgjedhja } from "@/gjendja/zgjedhja";
 import { hapesira, permasat, rrezet, useNgjyrat } from "@/tema/tema";
@@ -27,6 +28,7 @@ const filtrat = ["all", ...kategoriteEPerberesve] as const;
 export default function Frigoriferi() {
   const { gjuha, t } = usePreferencat();
   const { zgjedhur, teShtuar, nderroPerberesin, shtoPerberesin } = useZgjedhja();
+  const nisKerkimin = useNisKerkimin();
   const [kerkimi, setKerkimi] = useState("");
   const [kategoria, setKategoria] = useState<KategoriaPerberesit | "all">("all");
   // null kur formulari është i mbyllur. Vargu bosh është një formular i hapur.
@@ -85,6 +87,17 @@ export default function Frigoriferi() {
           <Teksti lloji="titullIMadh" accessibilityRole="header">{t("fridge.title")}</Teksti>
           <Teksti ngjyra="tekstiDytesor">{t("fridge.hint")}</Teksti>
         </View>
+
+        <Link href="/inventari-im" asChild>
+          <Pressable accessibilityRole="link" accessibilityLabel={t("inventory.title")}
+            style={({ pressed }) => [styles.lidhja, { backgroundColor: n.primareEZbehte }, pressed && styles.shtypur]}>
+            <Ikona emri="pantry" madhesia={24} ngjyra="primareTeksti" />
+            <Teksti lloji="trupiITheksuar" ngjyra="primareTeksti" style={styles.lidhjaTeksti}>
+              {t("inventory.title")}
+            </Teksti>
+            <Ikona emri="shigjeta" ngjyra="primareTeksti" />
+          </Pressable>
+        </Link>
 
         <View style={styles.kerkimi}>
           <Fusha
@@ -267,7 +280,9 @@ export default function Frigoriferi() {
               </Teksti>
             </Animated.View>
           </View>
-          <Butoni titulli={t("fridge.show")} onPress={() => router.push("/lista")} iCaktivizuar={numri === 0} />
+          <Butoni titulli={t("fridge.show")}
+            onPress={() => router.push({ pathname: "/lista", params: { search: nisKerkimin("manual", zgjedhur) } })}
+            iCaktivizuar={numri === 0} />
         </View>
       </View>
     </View>
@@ -284,6 +299,11 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   koka: { gap: hapesira.xs },
+  lidhja: {
+    alignItems: "center", borderRadius: rrezet.madhe, flexDirection: "row", gap: hapesira.m,
+    padding: hapesira.l,
+  },
+  lidhjaTeksti: { flex: 1 },
   kerkimi: { position: "relative" },
   kerkimiInput: { paddingLeft: permasat.prekjaMinimale, paddingRight: permasat.prekjaMinimale },
   kerkimiIkona: { bottom: 0, justifyContent: "center", left: hapesira.l, position: "absolute", top: 0 },

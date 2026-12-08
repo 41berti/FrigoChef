@@ -4,8 +4,7 @@ import { celesiIPerberesit, normalizoEmrin, perberesiMeId } from "@/data/perbere
 
 type PerberesManual = { id: string; emri: string };
 
-// Zgjedhja e përbërësve është gjendje e përbashkët: Ballina e ndryshon,
-// ndërsa Lista dhe Detajet e lexojnë. Prandaj rri në një Context, jo brenda një ekrani.
+// Zgjedhja manuale e Frigoriferit ruhet gjatë navigimit.
 // Ruhet vetëm në memorie, pra humbet kur aplikacioni mbyllet plotësisht.
 type Zgjedhja = {
   // ID të katalogut ose çelësa custom: për përbërësit manualë.
